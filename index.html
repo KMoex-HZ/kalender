@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalender 2027</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6f8;--card:#fff;--ink:#17242d;--dim:#667785;--line:#d5dee4;--acc:#0b6e75;--red:#c8372d}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10191f;--card:#18242c;--ink:#e6eef2;--dim:#95a7b3;--line:#2c3c47;--acc:#4fc0c5;--red:#ff7b70}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+h1{margin:0 auto 0 0;font-size:28px}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:disabled{opacity:.35}
+.year{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mini,.grid,.week{background:var(--card);border:1px solid var(--line);border-radius:8px}
+.mini{padding:10px;cursor:pointer;text-align:left}
+.mini h2{margin:0 0 6px;font-size:16px;color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.mini .grid{border:0;text-align:center;font-size:12px;row-gap:2px}
+.dow{color:var(--dim);font-size:12px;text-align:center;padding:4px 0}
+.sun{color:var(--red)}
+.today{outline:2px solid var(--acc);border-radius:4px}
+.day{min-height:90px;padding:4px;border-top:1px solid var(--line);cursor:pointer;overflow:hidden}
+.bar{display:block;height:5px;margin-top:1px}
+.day .bar{height:18px;margin:3px -4px 0;color:#fff;font-size:11px;line-height:18px;padding-left:4px;white-space:nowrap;overflow:hidden}
+.bar.s{border-radius:9px 0 0 9px}.bar.e{border-radius:0 9px 9px 0}.bar.s.e{border-radius:9px}
+.mini .grid{column-gap:0}
+.nonum .num{visibility:hidden}
+form,.list{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.list{flex-direction:column;align-items:flex-start}
+input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px}
+.ev{display:block;margin-top:3px;padding:2px 4px;border-left:3px solid var(--acc);font-size:12px;overflow-wrap:anywhere}
+.week{padding:0 12px}
+.row{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.row b{width:90px;flex:none}
+.row .ev{font-size:15px}
+.sheet{max-width:794px;min-height:min(1123px,calc((100vw - 32px)*1.414));margin:0 auto;padding:2.5%;background:var(--card);border:1px solid var(--line);container-type:inline-size}
+header,form{max-width:794px;margin-left:auto;margin-right:auto}
+.year{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2cqw}
+.mini{padding:.8cqw}
+.mini h2{font-size:clamp(10px,2cqw,16px);margin-bottom:2px}
+.mini .grid{font-size:clamp(7px,1.5cqw,12px);row-gap:0}
+.mini .dow{font-size:inherit;padding:0}
+.mini .bar{height:clamp(2px,.55cqw,4px)}
+.list[hidden]{display:none}
+.list{gap:2px;margin-top:8px}
+.list .ev{font-size:clamp(9px,1.5cqw,12px);margin:0}
+@page{size:A4 portrait;margin:8mm}
+@media print{
+  :root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#000;--dim:#555;--line:#ccc;--acc:#0b6e75;--red:#c8372d}
+  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body{padding:0}
+  header button,form,.list button{display:none}
+  .sheet{border:0;padding:0;min-height:0;max-width:none}
+}
+.mini .ev{font-size:clamp(8px,1.5cqw,12px);line-height:1.2}
+.bar[data-k],.ev{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.bar.on,.ev.on{position:relative;z-index:2;transform:translateY(-3px);box-shadow:0 4px 8px rgba(0,0,0,.4);filter:brightness(1.15)}
+.ev.on{background:var(--card);border-radius:4px;font-weight:700}
+.mini.shade,.grid.shade{background:#ffe3b3}
+.shade-label{display:block;font-size:clamp(8px,1.5cqw,13px);font-weight:700;margin-bottom:3px}
+@media screen and (prefers-color-scheme:dark){.mini.shade,.grid.shade{background:#4a3614}}
+.bar.x{background-image:repeating-linear-gradient(45deg,transparent 0 3px,rgba(255,255,255,.7) 3px 5px);text-shadow:0 0 3px #000}
+.ev.x{border-left-style:dashed;font-style:italic}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <button id="prev">Sebelumnya</button>
+  <button id="next">Berikutnya</button>
+  <button id="out">Zoom out</button>
+  <button id="in">Zoom in</button>
+  <button id="num"></button>
+  <button onclick="print()">Cetak / PDF</button>
+</header>
+<div class="sheet">
+<div><span class="ev">Jadwal pasti</span><span class="ev x">Perkiraan semhas, sidang, yudisium</span></div>
+<main id="view"></main>
+<div class="list" id="list"></div>
+</div>
+<form id="form">
+  <input id="t" placeholder="Nama event" required>
+  <label>Mulai <input id="a" type="date" min="2026-01-01" max="2028-12-31" required></label>
+  <label>Selesai <input id="b" type="date" min="2026-01-01" max="2028-12-31"></label>
+  <input id="c" type="color" value="#0b6e75" aria-label="Warna">
+  <button>Tambah event</button>
+  <button type="button" id="dl">Download events.json</button>
+</form>
+<script>
+const KEY = 'kalender-draft';
+let draft = [], file = [], nums = true;
+try{ draft = JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){}
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(draft)); }catch(e){} };
+const M = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const D = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+let events = [], level = 0;               // 0 = tahun, 1 = bulan, 2 = minggu
+let cur = new Date(2027, 0, 1);
+const $ = id => document.getElementById(id);
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const on = d => events.filter(e => iso(d) >= e.date && iso(d) <= (e.end || e.date))
+                      .sort((a,b) => (a.time||'').localeCompare(b.time||''));
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+let sel = '';
+const key = e => esc(e.date+'|'+e.title);
+const mark = () => document.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x.dataset.k===sel));
+function pick(ev){
+  const x = ev.target.closest('[data-k]');
+  if(!x || ev.target.closest('button')) return false;
+  const k = x.dataset.k;
+  sel = sel===k ? '' : k;
+  mark(); return true;
+}
+// ubah di sini kalau mau ganti rentang bulan berwarna
+const SHADE = { from:'2027-08', to:'2027-12', label:'Perkiraan cari kerja di Jepang' };
+const shaded = m => { const p = `${cur.getFullYear()}-${String(m+1).padStart(2,'0')}`; return p>=SHADE.from && p<=SHADE.to; };
+const tag = m => shaded(m) ? `<span class="shade-label">${SHADE.label}</span>` : '';
+const est = e => /semhas|sidang|yudisium/i.test(e.title) ? ' x' : '';
+const chips = d => on(d).map(e => `<span class="ev${est(e)}" data-k="${key(e)}" style="border-color:${esc(e.color||'var(--acc)')}">${esc(e.time||'')} ${esc(e.title)}</span>`).join('');
+const cls = d => (d.getDay()===0?' sun':'') + (iso(d)===iso(new Date())?' today':'');
+
+function lanes(){                          // tiap event dapat baris tetap biar garisnya lurus
+  const ends = [];
+  [...events].sort((a,b) => a.date.localeCompare(b.date)).forEach(e => {
+    let i = ends.findIndex(x => x < e.date);
+    if(i < 0) i = ends.length;
+    ends[i] = e.end || e.date; e.lane = i;
+  });
+}
+function bars(d, big){
+  const list = on(d), k = iso(d);
+  let h = '';
+  for(let i=0; i<=Math.max(-1, ...list.map(e => e.lane)); i++){
+    const e = list.find(x => x.lane===i);
+    if(!e){ h += '<span class="bar"></span>'; continue; }
+    const first = k===e.date || d.getDay()===1 || d.getDate()===1;
+    h += `<span data-k="${key(e)}" class="bar${est(e)}${k===e.date?' s':''}${k===(e.end||e.date)?' e':''}" style="background-color:${esc(e.color||'var(--acc)')}" title="${esc(e.title)}">${big&&first?esc(e.title):''}</span>`;
+  }
+  return h;
+}
+function month(m, big){
+  const y = cur.getFullYear();
+  let h = (big ? tag(m) : '') + `<div class="grid${big&&shaded(m)?' shade':''}">` + D.map(x => `<div class="dow">${x}</div>`).join('');
+  h += '<div></div>'.repeat((new Date(y,m,1).getDay()+6)%7);
+  for(let i=1; i<=new Date(y,m+1,0).getDate(); i++){
+    const d = new Date(y,m,i);
+    h += `<div class="${big?'day':''}${cls(d)}"${big?` data-d="${iso(d)}"`:''}><span class="num">${i}</span>${bars(d,big)}</div>`;
+  }
+  return h + '</div>';
+}
+function names(m){
+  const p = `${cur.getFullYear()}-${String(m+1).padStart(2,'0')}`;
+  return events.filter(e => e.date.slice(0,7)<=p && (e.end||e.date).slice(0,7)>=p)
+    .sort((a,b) => a.date.localeCompare(b.date))
+    .map(e => `<span class="ev${est(e)}" data-k="${key(e)}" style="border-color:${esc(e.color||'var(--acc)')}">${esc(e.title)}</span>`).join('');
+}
+function week(){
+  const start = new Date(cur);
+  start.setDate(cur.getDate() - (cur.getDay()+6)%7);
+  return '<div class="week">' + D.map((n,i) => {
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    return `<div class="row"><b class="${cls(d)}">${n} ${d.getDate()} ${M[d.getMonth()].slice(0,3)}</b><div>${chips(d)}</div></div>`;
+  }).join('') + '</div>';
+}
+function render(){
+  events = [...file, ...draft]; lanes();
+  const m = cur.getMonth(), y = cur.getFullYear();
+  $('title').textContent = level===0 ? `Kalender ${y}` : level===1 ? `${M[m]} ${y}` : `Minggu, ${cur.getDate()} ${M[m]} ${y}`;
+  $('view').innerHTML = level===0
+    ? '<div class="year">' + M.map((n,i) => `<div class="mini${shaded(i)?' shade':''}" tabindex="0" role="button" data-m="${i}"><h2>${n}</h2>${tag(i)}${month(i)}${names(i)}</div>`).join('') + '</div>'
+    : level===1 ? month(m,true) : week();
+  document.body.classList.toggle('nonum', !nums);
+  $('list').hidden = level===0;
+  $('num').textContent = nums ? 'Sembunyikan angka' : 'Tampilkan angka';
+  $('out').disabled = level===0;
+  $('in').disabled = level===2;
+  // daftar event sesuai tampilan
+  const p = level===0 ? String(y) : iso(cur).slice(0,7);
+  $('list').innerHTML = events.filter(e => e.date.slice(0,p.length)<=p && (e.end||e.date).slice(0,p.length)>=p)
+    .sort((a,b) => a.date.localeCompare(b.date))
+    .map(e => `<div class="ev${est(e)}" data-k="${key(e)}" style="border-color:${esc(e.color||'var(--acc)')}">${esc(e.date)}${e.end?' s/d '+esc(e.end):''}: ${esc(e.title)} ${draft.includes(e)?`<button data-x="${draft.indexOf(e)}">Hapus</button>`:''}</div>`).join('');
+  mark();
+}
+function move(dir){
+  const y = cur.getFullYear(), m = cur.getMonth();
+  const d = level===0 ? new Date(y+dir, 0, 1) : level===1 ? new Date(y, m+dir, 1)
+          : new Date(y, m, cur.getDate()+7*dir);
+  if(d.getFullYear()>=2026 && d.getFullYear()<=2028){ cur = d; render(); }
+}
+$('prev').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('in').onclick = () => { level++; render(); };
+$('out').onclick = () => { level--; render(); };
+$('num').onclick = () => { nums = !nums; render(); };
+$('form').onsubmit = ev => {
+  ev.preventDefault();
+  const e = { date: $('a').value, title: $('t').value, color: $('c').value };
+  if($('b').value && $('b').value < e.date){ alert('Tanggal selesai harus setelah tanggal mulai.'); return; }
+  if($('b').value > e.date) e.end = $('b').value;
+  draft.push(e); save(); $('form').reset(); $('c').value = '#0b6e75'; render();
+};
+$('list').onclick = ev => { if(pick(ev)) return; const x = ev.target.dataset.x; if(x!==undefined){ draft.splice(+x,1); save(); render(); } };
+$('dl').onclick = () => {
+  const out = [...file, ...draft].map(({lane, ...e}) => e);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], {type:'application/json'}));
+  a.download = 'events.json'; a.click();
+};
+$('view').onclick = e => {
+  if(pick(e)) return;
+  const m = e.target.closest('[data-m]'), d = e.target.closest('[data-d]');
+  if(m){ cur = new Date(YEAR, +m.dataset.m, 1); level = 1; }
+  else if(d){ cur = new Date(d.dataset.d + 'T00:00'); level = 2; }
+  else return;
+  render();
+};
+$('view').onkeydown = e => { if(e.key==='Enter') e.target.click(); };
+
+render();
+fetch('events.json', {cache:'no-cache'})
+  .then(r => { if(!r.ok) throw Error(); return r.json(); })
+  .then(data => {
+    file = data;
+    const same = (a,b) => a.date===b.date && a.title===b.title && a.end===b.end;
+    draft = draft.filter(d => !data.some(f => same(d,f))); save(); render();
+  })
+  .catch(() => $('view').insertAdjacentHTML('afterbegin',
+    '<p>Jadwal gagal dimuat. Buka lewat Live Server, atau cek penulisan events.json.</p>'));
+</script>
+</body>
+</html>
