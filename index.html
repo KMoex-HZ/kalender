@@ -60,8 +60,12 @@ header,form{max-width:794px;margin-left:auto;margin-right:auto}
 .bar.on,.ev.on{position:relative;z-index:2;transform:translateY(-3px);box-shadow:0 4px 8px rgba(0,0,0,.4);filter:brightness(1.15)}
 .ev.on{background:var(--card);border-radius:4px;font-weight:700}
 .mini.shade,.grid.shade{background:#ffe3b3}
-.shade-label{display:block;font-size:clamp(8px,1.5cqw,13px);font-weight:700;margin-bottom:3px}
+.shade-label,.frame-label{display:block;font-size:clamp(8px,1.5cqw,13px);font-weight:700;margin-bottom:3px}
 @media screen and (prefers-color-scheme:dark){.mini.shade,.grid.shade{background:#4a3614}}
+.mini.shade.indo,.grid.shade.indo{background:#d9efdc}
+@media screen and (prefers-color-scheme:dark){.mini.shade.indo,.grid.shade.indo{background:#1f3d29}}
+.mini.frame,.grid.frame{outline:3px dashed #d0468a;outline-offset:2px}
+.frame-label{color:#d0468a}
 .bar.x{background-image:repeating-linear-gradient(45deg,transparent 0 3px,rgba(255,255,255,.7) 3px 5px);text-shadow:0 0 3px #000}
 .ev.x{border-left-style:dashed;font-style:italic}
 </style>
@@ -113,10 +117,19 @@ function pick(ev){
   sel = sel===k ? '' : k;
   mark(); return true;
 }
-// ubah di sini kalau mau ganti rentang bulan berwarna
-const SHADE = { from:'2027-08', to:'2027-12', label:'Perkiraan cari kerja di Jepang' };
-const shaded = m => { const p = `${cur.getFullYear()}-${String(m+1).padStart(2,'0')}`; return p>=SHADE.from && p<=SHADE.to; };
-const tag = m => shaded(m) ? `<span class="shade-label">${SHADE.label}</span>` : '';
+// ubah di sini kalau mau ganti rentang bulan berwarna / berbingkai
+const SHADES = [
+  { from:'2027-01', to:'2027-07', label:'Perkiraan cari kerja/intern di Indonesia', cls:' shade indo' },
+  { from:'2027-08', to:'2027-12', label:'Perkiraan cari kerja di Jepang', cls:' shade' }
+];
+const FRAME = { from:'2027-01', to:'2027-02', label:'Sekretaris Deb (perkiraan)' };
+const inside = (r,m) => { const p = `${cur.getFullYear()}-${String(m+1).padStart(2,'0')}`; return p>=r.from && p<=r.to; };
+const deco = m => (SHADES.find(r => inside(r,m))?.cls || '') + (inside(FRAME,m) ? ' frame' : '');
+const tag = m => {
+  const s = SHADES.find(r => inside(r,m));
+  return (s ? `<span class="shade-label">${s.label}</span>` : '')
+       + (inside(FRAME,m) ? `<span class="frame-label">${FRAME.label}</span>` : '');
+};
 const est = e => /semhas|sidang|yudisium/i.test(e.title) ? ' x' : '';
 const chips = d => on(d).map(e => `<span class="ev${est(e)}" data-k="${key(e)}" style="border-color:${esc(e.color||'var(--acc)')}">${esc(e.time||'')} ${esc(e.title)}</span>`).join('');
 const cls = d => (d.getDay()===0?' sun':'') + (iso(d)===iso(new Date())?' today':'');
@@ -142,7 +155,7 @@ function bars(d, big){
 }
 function month(m, big){
   const y = cur.getFullYear();
-  let h = (big ? tag(m) : '') + `<div class="grid${big&&shaded(m)?' shade':''}">` + D.map(x => `<div class="dow">${x}</div>`).join('');
+  let h = (big ? tag(m) : '') + `<div class="grid${big?deco(m):''}">` + D.map(x => `<div class="dow">${x}</div>`).join('');
   h += '<div></div>'.repeat((new Date(y,m,1).getDay()+6)%7);
   for(let i=1; i<=new Date(y,m+1,0).getDate(); i++){
     const d = new Date(y,m,i);
@@ -169,7 +182,7 @@ function render(){
   const m = cur.getMonth(), y = cur.getFullYear();
   $('title').textContent = level===0 ? `Kalender ${y}` : level===1 ? `${M[m]} ${y}` : `Minggu, ${cur.getDate()} ${M[m]} ${y}`;
   $('view').innerHTML = level===0
-    ? '<div class="year">' + M.map((n,i) => `<div class="mini${shaded(i)?' shade':''}" tabindex="0" role="button" data-m="${i}"><h2>${n}</h2>${tag(i)}${month(i)}${names(i)}</div>`).join('') + '</div>'
+    ? '<div class="year">' + M.map((n,i) => `<div class="mini${deco(i)}" tabindex="0" role="button" data-m="${i}"><h2>${n}</h2>${tag(i)}${month(i)}${names(i)}</div>`).join('') + '</div>'
     : level===1 ? month(m,true) : week();
   document.body.classList.toggle('nonum', !nums);
   $('list').hidden = level===0;
@@ -211,7 +224,7 @@ $('dl').onclick = () => {
 $('view').onclick = e => {
   if(pick(e)) return;
   const m = e.target.closest('[data-m]'), d = e.target.closest('[data-d]');
-  if(m){ cur = new Date(YEAR, +m.dataset.m, 1); level = 1; }
+  if(m){ cur = new Date(cur.getFullYear(), +m.dataset.m, 1); level = 1; }
   else if(d){ cur = new Date(d.dataset.d + 'T00:00'); level = 2; }
   else return;
   render();
